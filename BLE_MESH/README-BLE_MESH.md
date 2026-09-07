@@ -1,6 +1,18 @@
 # RESQ-MESH React Native + Kotlin BLE Mesh
 
-SQLite is replaced by AsyncStorage for the persistent React Native offline SOS queue.
+Technology	        Used for
+React Native	    Builds the mobile app interface
+TypeScript	        Adds safer, structured JavaScript code
+Kotlin	            Connects the app to Android Bluetooth features
+Android BLE	        Sends SOS messages between nearby phones
+AsyncStorage	    Stores SOS messages when offline
+Python	             Builds the backend server
+FastAPI         	Provides the SOS web API
+Uvicorn	            Runs the FastAPI server
+REST/JSON	        Sends data between the app and server
+Swagger/OpenAPI	    Documents and tests the API
+Metro	            Bundles and serves the React Native app
+Git/GitHub	        Stores and shares the project code
 
 24-byte fixed packet:
 0-1 Magic RM
