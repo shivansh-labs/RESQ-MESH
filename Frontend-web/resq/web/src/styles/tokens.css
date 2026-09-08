@@ -1,0 +1,57 @@
+:root {
+  --navy: #16204d;
+  --navy-2: #1e2c63;
+
+  --ink: #1b2140;
+  --muted: #5b6480;
+
+  --paper: #f6f8fc;
+  --card: #ffffff;
+  --line: #e1e6f2;
+
+  --safe: #1e8e5a;
+  --watch: #d98e1b;
+  --danger: #c63b3b;
+
+  --accent: #f2994a;
+  --focus: #2b6cf6;
+
+  --radius: 14px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --shadow: 0 4px 18px rgba(22, 32, 77, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  background: var(--paper);
+  color: var(--ink);
+}
+
+button {
+  font: inherit;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
