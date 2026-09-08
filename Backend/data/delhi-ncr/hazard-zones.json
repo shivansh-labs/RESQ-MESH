@@ -1,0 +1,106 @@
+[
+  {
+    "id": "hz-001",
+    "name": "Yamuna Floodplain - ITO to Wazirabad",
+    "hazardType": "flood_plain",
+    "riskLevel": "critical",
+    "minElevationM": 198,
+    "maxElevationM": 210,
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [77.235, 28.64],
+          [77.255, 28.64],
+          [77.26, 28.67],
+          [77.25, 28.7],
+          [77.235, 28.7],
+          [77.23, 28.67],
+          [77.235, 28.64]
+        ]
+      ]
+    }
+  },
+  {
+    "id": "hz-002",
+    "name": "Yamuna Floodplain - Okhla to ITO",
+    "hazardType": "flood_plain",
+    "riskLevel": "high",
+    "minElevationM": 200,
+    "maxElevationM": 212,
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [77.24, 28.55],
+          [77.27, 28.55],
+          [77.265, 28.59],
+          [77.25, 28.62],
+          [77.235, 28.62],
+          [77.23, 28.59],
+          [77.24, 28.55]
+        ]
+      ]
+    }
+  },
+  {
+    "id": "hz-003",
+    "name": "Najafgarh Drain Low-Lying Area",
+    "hazardType": "low_elevation",
+    "riskLevel": "high",
+    "minElevationM": 205,
+    "maxElevationM": 215,
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [77.05, 28.58],
+          [77.09, 28.58],
+          [77.09, 28.62],
+          [77.05, 28.62],
+          [77.05, 28.58]
+        ]
+      ]
+    }
+  },
+  {
+    "id": "hz-004",
+    "name": "Burari Low Ground",
+    "hazardType": "low_elevation",
+    "riskLevel": "moderate",
+    "minElevationM": 208,
+    "maxElevationM": 218,
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [77.18, 28.72],
+          [77.21, 28.72],
+          [77.21, 28.75],
+          [77.18, 28.75],
+          [77.18, 28.72]
+        ]
+      ]
+    }
+  },
+  {
+    "id": "hz-005",
+    "name": "Okhla Barrage Flood Zone",
+    "hazardType": "flood_plain",
+    "riskLevel": "critical",
+    "minElevationM": 195,
+    "maxElevationM": 208,
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [77.27, 28.52],
+          [77.3, 28.52],
+          [77.3, 28.55],
+          [77.27, 28.55],
+          [77.27, 28.52]
+        ]
+      ]
+    }
+  }
+]
