@@ -1,8 +1,30 @@
-node_modules/
-.gradle/
+# Android / IntelliJ
 build/
-*.iml
-.idea/
+.idea
+.gradle
 local.properties
-*.log
+*.iml
+*.hprof
+.cxx/
+*.keystore
+!debug.keystore
+.kotlin/
+
+# node
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Metro
+.metro-health-check*
+*.jsbundle
+
+# Python
 __pycache__/
+*.pyc
+venv/
+.venv/
+
+# Misc
+*.log
+.DS_Store
