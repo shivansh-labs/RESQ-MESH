@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+<title>Flood Evacuation Navigator — Offline Demo</title>
+<style>
+  :root{
+    --bg-deep:#0A1B26;
+    --bg-panel:#0F2431;
+    --bg-panel-2:#132C3B;
+    --line:#1E3D4F;
+    --line-soft:#16303F;
+    --text:#E7F0F3;
+    --text-muted:#7E97A3;
+    --alert:#E84C30;
+    --alert-dim:#4A231C;
+    --safe:#2FA968;
+    --safe-dim:#123322;
+    --route:#F0A93A;
+    --water:#1C4E68;
+    --flood:#2C6E8F;
+    --focus:#F0A93A;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg-deep);color:var(--text);font-family:var(--sans);}
+  body{-webkit-font-smoothing:antialiased;}
+
+  a{color:inherit;}
+  button{font-family:inherit;}
+
+  .app{
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    grid-template-rows: auto 1fr;
+    min-height:100vh;
+  }
+  @media (max-width: 880px){
+    .app{grid-template-columns:1fr; grid-template-rows:auto auto auto;}
+  }
+
+  /* ---- Top status bar ---- */
+  .statusbar{
+    grid-column: 1 / -1;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:10px 18px;
+    background: var(--alert-dim);
+    border-bottom:1px solid #5c2a1f;
+  }
+  .statusbar .pulse{
+    width:9px;height:9px;border-radius:50%;background:var(--alert);
+    box-shadow:0 0 0 0 rgba(232,76,48,.6);
+    animation: pulse 1.6s infinite;
+    flex:none;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(232,76,48,.55);}
+    70%{box-shadow:0 0 0 9px rgba(232,76,48,0);}
+    100%{box-shadow:0 0 0 0 rgba(232,76,48,0);}
+  }
+  .statusbar .label{font-weight:600; letter-spacing:.2px; font-size:14px;}
+  .statusbar .sub{color:#f3c9bf; font-size:12.5px;}
+  .statusbar .spacer{flex:1;}
+  .offline-chip{
+    display:flex; align-items:center; gap:6px;
+    font-size:11.5px; color:#9fe8bb; background:rgba(47,169,104,.12);
+    border:1px solid rgba(47,169,104,.35); padding:4px 9px; border-radius:20px;
+    white-space:nowrap;
+  }
+  .offline-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--safe);}
+
+  /* ---- Map area ---- */
+  .mapwrap{
+    position:relative;
+    background: var(--bg-deep);
+    overflow:hidden;
+    min-height:60vh;
+  }
+  #mapsvg{ width:100%; height:100%; display:block; }
+
+  .map-overlay-controls{
+    position:absolute; top:14px; left:14px; display:flex; flex-direction:column; gap:8px; z-index:5;
+  }
+  .map-btn{
+    background: rgba(15,36,49,.92);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:9px 12px;
+    border-radius:9px;
+    font-size:12.5px;
+    cursor:pointer;
+    display:flex; align-items:center; gap:7px;
+    backdrop-filter: blur(3px);
+  }
+  .map-btn:hover{ border-color:#3a5c70; }
+  .map-btn:focus-visible{ outline:2px solid var(--focus); outline-offset:1px; }
+  .map-btn.active{ border-color:var(--route); color:var(--route); }
+
+  .compass{
+    position:absolute; top:14px; right:14px; z-index:5;
+    width:52px;height:52px;
+    background: rgba(15,36,49,.92);
+    border:1px solid var(--line);
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  .scalebar{
+    position:absolute; bottom:14px; left:14px; z-index:5;
+    background:rgba(15,36,49,.92); border:1px solid var(--line);
+    padding:6px 10px; border-radius:8px; font-size:11px; color:var(--text-muted);
+    font-family:var(--mono);
+  }
+  .scalebar .bar{ height:3px; background:var(--text); margin-top:4px; }
+
+  .legend{
+    position:absolute; bottom:14px; right:14px; z-index:5;
+    background:rgba(15,36,49,.94); border:1px solid var(--line);
+    padding:10px 12px; border-radius:9px; font-size:11.5px; color:var(--text-muted);
+    display:grid; gap:6px;
+  }
+  .legend .row{display:flex; align-items:center; gap:7px;}
+  .legend .swatch{width:12px;height:12px;border-radius:3px; flex:none;}
+
+  /* ---- Side panel ---- */
+  .panel{
+    background: var(--bg-panel);
+    border-left:1px solid var(--line);
+    display:flex; flex-direction:column;
+    overflow-y:auto;
+  }
+  @media (max-width:880px){ .panel{ border-left:none; border-top:1px solid var(--line);} }
+
+  .panel-section{ padding:16px 18px; border-bottom:1px solid var(--line-soft); }
+  .panel-section h2{
+    margin:0 0 4px 0; font-size:11px; text-transform:uppercase; letter-spacing:.09em;
+    color:var(--text-muted); font-weight:600;
+  }
+  .addr{
+    font-size:15px; line-height:1.45; margin-top:6px;
+  }
+  .addr .coords{ font-family:var(--mono); font-size:12px; color:var(--text-muted); margin-top:4px;}
+
+  .safe-list{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .safe-card{
+    text-align:left;
+    background:var(--bg-panel-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:11px 12px;
+    cursor:pointer;
+    display:flex; flex-direction:column; gap:3px;
+  }
+  .safe-card:hover{ border-color:#3a5c70; }
+  .safe-card.selected{ border-color:var(--safe); box-shadow:0 0 0 1px var(--safe) inset; }
+  .safe-card .name{ font-size:13.5px; font-weight:600; display:flex; justify-content:space-between; gap:8px;}
+  .safe-card .name .elev{ color:var(--safe); font-family:var(--mono); font-size:12px; font-weight:500; white-space:nowrap;}
+  .safe-card .meta{ font-size:12px; color:var(--text-muted); font-family:var(--mono);}
+  .safe-card.unreachable{ opacity:.45; cursor:not-allowed; }
+
+  .route-summary{ display:flex; gap:14px; margin-top:12px; }
+  .route-summary .stat{ flex:1; }
+  .route-summary .stat .n{ font-size:22px; font-weight:700; font-family:var(--mono); }
+  .route-summary .stat .l{ font-size:11px; color:var(--text-muted); margin-top:2px; }
+
+  .mode-toggle{ display:flex; gap:6px; margin-top:12px; }
+  .mode-toggle button{
+    flex:1; background:var(--bg-panel-2); border:1px solid var(--line); color:var(--text-muted);
+    padding:7px 0; border-radius:7px; font-size:12px; cursor:pointer;
+  }
+  .mode-toggle button.active{ color:var(--bg-deep); background:var(--route); border-color:var(--route); font-weight:600; }
+
+  .steps{ margin-top:12px; display:flex; flex-direction:column; }
+  .step{
+    display:flex; gap:11px; padding:10px 0; border-top:1px solid var(--line-soft);
+  }
+  .step:first-child{ border-top:none; }
+  .step .ico{
+    flex:none; width:26px; height:26px; border-radius:50%;
+    background:var(--bg-panel-2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:13px;
+  }
+  .step .body .t{ font-size:13px; }
+  .step .body .d{ font-size:11.5px; color:var(--text-muted); font-family:var(--mono); margin-top:1px;}
+  .step.arrive .ico{ background:var(--safe-dim); border-color:var(--safe); color:var(--safe); }
+
+  .cta-row{ display:flex; gap:8px; margin-top:14px; }
+  .cta{
+    flex:1; text-align:center; padding:10px 8px; border-radius:8px; font-size:12.5px;
+    border:1px solid var(--line); cursor:pointer; text-decoration:none; display:block;
+  }
+  .cta.primary{ background:var(--route); border-color:var(--route); color:#211405; font-weight:700; }
+  .cta.ghost{ background:transparent; color:var(--text); }
+
+  .disclaimer{
+    font-size:11.5px; line-height:1.5; color:var(--text-muted);
+    background:var(--bg-panel-2); border:1px dashed var(--line); border-radius:8px; padding:10px 11px;
+  }
+  .disclaimer b{ color:var(--text); }
+
+  .integration{
+    font-family:var(--mono); font-size:11px; line-height:1.6; color:var(--text-muted);
+    background:#081319; border:1px solid var(--line); border-radius:8px; padding:10px 11px;
+    white-space:pre; overflow-x:auto;
+  }
+  .integration b{ color:var(--route); font-weight:600; }
+
+  ::selection{ background:var(--route); color:#211405; }
+
+  .visually-hidden{ position:absolute; width:1px;height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="statusbar">
+    <div class="pulse" aria-hidden="true"></div>
+    <div>
+      <div class="label">Flood Warning Active — Demo Scenario</div>
+      <div class="sub">AU Block, Outer Ring Road, Pitampura, New Delhi · simulated water rise</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="offline-chip"><span class="dot"></span> Runs offline · no network requests</div>
+  </div>
+
+  <div class="mapwrap">
+    <svg id="mapsvg" viewBox="0 0 900 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Local street map showing flood zone and evacuation route to high ground"></svg>
+
+    <div class="map-overlay-controls">
+      <button class="map-btn" id="btn-locate">📍 Use my location</button>
+      <button class="map-btn" id="btn-rise">🌊 Simulate water rise</button>
+      <button class="map-btn" id="btn-reset">↺ Reset scenario</button>
+    </div>
+
+    <div class="compass" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 30 30">
+        <text x="15" y="8" text-anchor="middle" fill="#E8432B" font-size="9" font-weight="700" font-family="inherit">N</text>
+        <line x1="15" y1="11" x2="15" y2="24" stroke="#7E97A3" stroke-width="1.5"/>
+        <polygon points="15,10 12,16 18,16" fill="#E8432B"/>
+      </svg>
+    </div>
+
+    <div class="scalebar">200 m<div class="bar" style="width:86px"></div></div>
+
+    <div class="legend">
+      <div class="row"><span class="swatch" style="background:#E84C30"></span> Your location</div>
+      <div class="row"><span class="swatch" style="background:#2C6E8F"></span> Flood zone</div>
+      <div class="row"><span class="swatch" style="background:#2FA968"></span> High ground / shelter</div>
+      <div class="row"><span class="swatch" style="background:#F0A93A"></span> Evacuation route</div>
+    </div>
+  </div>
+
+  <div class="panel">
+
+    <div class="panel-section">
+      <h2>Starting point</h2>
+      <div class="addr">
+        AU Block, Outer Ring Road, Pitampura, New Delhi
+        <div class="coords" id="user-coords">28.6950° N, 77.1320° E</div>
+      </div>
+      <div class="mode-toggle" role="group" aria-label="Travel mode">
+        <button class="active" data-mode="walk">🚶 Walking</button>
+        <button data-mode="vehicle">🚗 Vehicle</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h2>Nearest high ground</h2>
+      <div class="safe-list" id="safe-list"></div>
+    </div>
+
+    <div class="panel-section">
+      <h2>Route to selected shelter</h2>
+      <div class="route-summary">
+        <div class="stat"><div class="n" id="stat-dist">–</div><div class="l">distance</div></div>
+        <div class="stat"><div class="n" id="stat-time">–</div><div class="l">est. time</div></div>
+        <div class="stat"><div class="n" id="stat-elev">–</div><div class="l">elevation gain</div></div>
+      </div>
+      <div class="steps" id="steps"></div>
+      <div class="cta-row">
+        <a class="cta primary" id="cta-openmaps" href="#" target="_blank" rel="noopener">Open in maps app</a>
+        <button class="cta ghost" id="cta-copy">Copy coordinates</button>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <h2>About this demo</h2>
+      <div class="disclaimer">
+        <b>Demonstration only.</b> Flood extent, elevation values and shelter locations shown here are simulated for AU Block, Outer Ring Road, Pitampura (28.695° N, 77.132° E) and are not verified survey data. In a real flood, follow instructions from the Delhi Disaster Management Authority (DDMA), NDMA (1078) or local police/fire services, not this tool.
+      </div>
+    </div>
+
+    <div class="panel-section" style="border-bottom:none;">
+      <h2>Integrating this module</h2>
+      <div class="integration">// Embed anywhere (iframe or same-origin div)
+<b>window.FloodEvac.locate(lat, lng)</b>
+<b>window.FloodEvac.getActiveRoute()</b>
+<b>window.FloodEvac.onRouteUpdate(cb)</b>
+// swap in real data feeds:
+//  - offline vector tiles (MBTiles/PMTiles)
+//  - DEM elevation (SRTM/Cartosat)
+//  - CWC/IMD live flood-extent API
+//  - verified DDMA shelter registry</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     1. GEO REFERENCE — demo center point
+     ========================================================= */
+  var CENTER = { lat: 28.6950, lon: 77.1320 }; // AU Block, Outer Ring Road, Pitampura
+  var M_PER_DEG_LAT = 111320;
+  var M_PER_DEG_LON = 111320 * Math.cos(CENTER.lat * Math.PI / 180);
+
+  function metersToLatLon(dxEast, dyNorth){
+    return {
+      lat: CENTER.lat + (dyNorth / M_PER_DEG_LAT),
+      lon: CENTER.lon + (dxEast / M_PER_DEG_LON)
+    };
+  }
+  function haversine(a, b){
+    var R = 6371000;
+    var toRad = function(d){ return d * Math.PI/180; };
+    var dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
+    var s = Math.sin(dLat/2)**2 + Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLon/2)**2;
+    return 2 * R * Math.asin(Math.sqrt(s));
+  }
+
+  /* =========================================================
+     2. SYNTHETIC LOCAL STREET GRID
+     ========================================================= */
+  var COLS = 11, ROWS = 9, SPACING = 78; // meters between nodes
+  var PAD_X = 90, PAD_Y = 80;
+  var originCol = Math.floor(COLS/2), originRow = Math.floor(ROWS/2);
+
+  function nodeXY(c, r){ return { x: PAD_X + c*62, y: PAD_Y + r*62 }; }
+  function nodeMeters(c, r){ return { dx: (c-originCol)*SPACING, dy: (r-originRow)*SPACING }; }
+  function nodeLatLon(c, r){ var m = nodeMeters(c,r); return metersToLatLon(m.dx, -m.dy); }
+
+  // flood epicenter: simulated low-lying drain point south-east of the user
+  var floodCenter = { c: originCol + 2, r: originRow + 2 };
+  var floodRadiusSteps = 1; // grows via "simulate water rise"
+  var MAX_FLOOD = 4;
+
+  function cellFloodDistance(c, r){
+    return Math.max(Math.abs(c - floodCenter.c), Math.abs(r - floodCenter.r)); // chebyshev
+  }
+  function isFlooded(c, r){
+    return cellFloodDistance(c, r) <= floodRadiusSteps;
+  }
+  // simulated elevation: rises with distance from flood epicenter
+  function simElevation(c, r){
+    var d = Math.hypot(c - floodCenter.c, r - floodCenter.r);
+    return +(2.0 + d * 0.55).toFixed(1); // meters, purely illustrative
+  }
+
+  /* =========================================================
+     3. SAFE / HIGH-GROUND POINTS
+     ========================================================= */
+  var SAFE_DEFS = [
+    { id:'A', name:'Pitampura High-Ground Shelter Point (TV Tower side)', c: 1, r: 1 },
+    { id:'B', name:'Kohat Enclave Relief Point (Elevated Ground)', c: COLS-2, r: 1 },
+    { id:'C', name:'Saraswati Vihar Community Shelter (High Ground)', c: 1, r: ROWS-2 }
+  ];
+
+  function buildSafePoints(){
+    return SAFE_DEFS.map(function(s){
+      var ll = nodeLatLon(s.c, s.r);
+      return {
+        id: s.id, name: s.name, c: s.c, r: s.r,
+        lat: ll.lat, lon: ll.lon,
+        elevation: simElevation(s.c, s.r)
+      };
+    });
+  }
+  var safePoints = buildSafePoints();
+
+  /* =========================================================
+     4. PATHFINDING (BFS on grid, avoiding flooded cells)
+     ========================================================= */
+  function bfsPath(startC, startR, goalC, goalR){
+    var key = function(c,r){ return c+','+r; };
+    var q = [[startC,startR]];
+    var visited = {}; visited[key(startC,startR)] = null;
+    var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    while(q.length){
+      var cur = q.shift();
+      var c = cur[0], r = cur[1];
+      if(c === goalC && r === goalR) break;
+      for(var i=0;i<dirs.length;i++){
+        var nc = c+dirs[i][0], nr = r+dirs[i][1];
+        if(nc<0||nr<0||nc>=COLS||nr>=ROWS) continue;
+        if(isFlooded(nc,nr)) continue;
+        var k = key(nc,nr);
+        if(visited.hasOwnProperty(k)) continue;
+        visited[k] = key(c,r);
+        q.push([nc,nr]);
+      }
+    }
+    var gk = key(goalC,goalR);
+    if(!visited.hasOwnProperty(gk)) return null; // unreachable
+    var path = [];
+    var cursor = gk;
+    while(cursor !== null){
+      var parts = cursor.split(',').map(Number);
+      path.unshift({c:parts[0], r:parts[1]});
+      cursor = visited[cursor];
+    }
+    return path;
+  }
+
+  /* =========================================================
+     5. TURN-BY-TURN INSTRUCTION GENERATION
+     ========================================================= */
+  function dirName(dx,dy){
+    if(dx===1) return 'east'; if(dx===-1) return 'west';
+    if(dy===1) return 'south'; if(dy===-1) return 'north';
+    return '';
+  }
+  function streetLabel(fromNode, toNode){
+    if(fromNode.r === toNode.r){
+      return fromNode.r === 0 ? 'Outer Ring Road' : 'AU Block Cross Street ' + fromNode.r;
+    }
+    return 'Local Lane ' + Math.min(fromNode.c,toNode.c);
+  }
+  function turnLabel(prevDir, nextDir){
+    if(!prevDir) return 'Head';
+    if(prevDir.dx===nextDir.dx && prevDir.dy===nextDir.dy) return 'Continue';
+    var cross = prevDir.dx*nextDir.dy - prevDir.dy*nextDir.dx;
+    if(prevDir.dx===-nextDir.dx && prevDir.dy===-nextDir.dy) return 'Turn around';
+    return cross > 0 ? 'Turn left' : 'Turn right';
+  }
+
+  function buildSteps(path){
+    if(!path || path.length<2) return [];
+    var segments = [];
+    var i=0;
+    while(i < path.length-1){
+      var dx = path[i+1].c - path[i].c, dy = path[i+1].r - path[i].r;
+      var j = i+1, count=1;
+      while(j < path.length-1 && (path[j+1].c-path[j].c)===dx && (path[j+1].r-path[j].r)===dy){
+        j++; count++;
+      }
+      segments.push({ from: path[i], to: path[j], dx: dx, dy: dy, count: count });
+      i = j;
+    }
+    var steps = [];
+    var prevDir = null;
+    segments.forEach(function(seg, idx){
+      var dir = {dx:seg.dx, dy:seg.dy};
+      var turn = turnLabel(prevDir, dir);
+      var street = streetLabel(seg.from, seg.to);
+      var meters = seg.count * SPACING;
+      var verb = turn === 'Head' ? ('Head ' + dirName(dir.dx,dir.dy)) : turn + (turn!=='Continue' ? ' onto ' + street : '');
+      steps.push({
+        title: verb,
+        detail: (turn==='Continue' ? ('along ' + street + ' · ') : '') + meters + ' m'
+      });
+      prevDir = dir;
+    });
+    return steps;
+  }
+
+  /* =========================================================
+     6. RENDERING
+     ========================================================= */
+  var svg = document.getElementById('mapsvg');
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs){
+    var e = document.createElementNS(NS, tag);
+    for(var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  var userNode = { c: originCol, r: originRow };
+  var selectedSafeId = null;
+  var travelMode = 'walk';
+
+  function render(){
+    svg.innerHTML = '';
+
+    // background
+    svg.appendChild(el('rect', {x:0,y:0,width:900,height:700,fill:'#0A1B26'}));
+
+    // subtle grid
+    var gGrid = el('g', {stroke:'#16303F','stroke-width':1});
+    for(var c=0;c<COLS;c++){
+      var p1 = nodeXY(c,0), p2 = nodeXY(c,ROWS-1);
+      gGrid.appendChild(el('line',{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y}));
+    }
+    for(var r=0;r<ROWS;r++){
+      var q1 = nodeXY(0,r), q2 = nodeXY(COLS-1,r);
+      gGrid.appendChild(el('line',{x1:q1.x,y1:q1.y,x2:q2.x,y2:q2.y}));
+    }
+    svg.appendChild(gGrid);
+
+    // Outer Ring Road (row 0), emphasized
+    var orA = nodeXY(0,0), orB = nodeXY(COLS-1,0);
+    svg.appendChild(el('line', {x1:orA.x,y1:orA.y,x2:orB.x,y2:orB.y, stroke:'#3a5c70','stroke-width':5, 'stroke-linecap':'round'}));
+    var orLabel = el('text', {x:(orA.x+orB.x)/2, y:orA.y-14, fill:'#7E97A3', 'font-size':11, 'text-anchor':'middle', 'font-family':'inherit'});
+    orLabel.textContent = 'Outer Ring Road';
+    svg.appendChild(orLabel);
+
+    // flood zone cells
+    var gFlood = el('g', {opacity:0.85});
+    for(var fc=0; fc<COLS; fc++){
+      for(var fr=0; fr<ROWS; fr++){
+        if(isFlooded(fc,fr)){
+          var p = nodeXY(fc,fr);
+          gFlood.appendChild(el('circle', {cx:p.x, cy:p.y, r:34, fill:'#2C6E8F', opacity:0.5}));
+        }
+      }
+    }
+    svg.appendChild(gFlood);
+
+    // flood epicenter ripple
+    var fp = nodeXY(floodCenter.c, floodCenter.r);
+    var ripple = el('circle', {cx:fp.x, cy:fp.y, r:20, fill:'none', stroke:'#5ec3ea', 'stroke-width':2, opacity:0.8});
+    var anim = el('animate', {attributeName:'r', from:'14', to:'70', dur:'2.4s', repeatCount:'indefinite'});
+    var animOp = el('animate', {attributeName:'opacity', from:'0.8', to:'0', dur:'2.4s', repeatCount:'indefinite'});
+    ripple.appendChild(anim); ripple.appendChild(animOp);
+    svg.appendChild(ripple);
+    svg.appendChild(el('circle', {cx:fp.x, cy:fp.y, r:5, fill:'#5ec3ea'}));
+
+    // route
+    var currentSafe = safePoints.filter(function(s){return s.id===selectedSafeId;})[0];
+    var path = currentSafe ? bfsPath(userNode.c, userNode.r, currentSafe.c, currentSafe.r) : null;
+    if(path && path.length>1){
+      var d = 'M ' + path.map(function(n){ var xy=nodeXY(n.c,n.r); return xy.x+' '+xy.y; }).join(' L ');
+      var routeShadow = el('path', {d:d, fill:'none', stroke:'#000', 'stroke-width':8, opacity:0.25, 'stroke-linecap':'round','stroke-linejoin':'round'});
+      var route = el('path', {d:d, fill:'none', stroke:'#F0A93A', 'stroke-width':4.5, 'stroke-linecap':'round','stroke-linejoin':'round', 'stroke-dasharray':'1 0'});
+      svg.appendChild(routeShadow);
+      svg.appendChild(route);
+
+      // animated dash to suggest direction of travel
+      var dashAnim = el('animate', {attributeName:'stroke-dashoffset', from:'40', to:'0', dur:'1s', repeatCount:'indefinite'});
+      route.setAttribute('stroke-dasharray','10 6');
+      route.appendChild(dashAnim);
+    }
+
+    // safe points
+    safePoints.forEach(function(s){
+      var xy = nodeXY(s.c, s.r);
+      var reachable = bfsPath(userNode.c, userNode.r, s.c, s.r) !== null;
+      var isSel = s.id === selectedSafeId;
+      var g = el('g', {opacity: reachable ? 1 : 0.35});
+      g.appendChild(el('circle', {cx:xy.x, cy:xy.y, r: isSel? 15:11, fill:'#123322', stroke:'#2FA968', 'stroke-width': isSel?3:2}));
+      var flag = el('text', {x:xy.x, y:xy.y+4, 'text-anchor':'middle', 'font-size':12}); flag.textContent = '▲';
+      flag.setAttribute('fill', '#2FA968');
+      g.appendChild(flag);
+      var lbl = el('text', {x:xy.x, y:xy.y-18, 'text-anchor':'middle', 'font-size':10.5, fill:'#9fe8bb', 'font-family':'inherit'});
+      lbl.textContent = s.id;
+      g.appendChild(lbl);
+      svg.appendChild(g);
+    });
+
+    // user marker
+    var uxy = nodeXY(userNode.c, userNode.r);
+    var ug = el('g');
+    ug.appendChild(el('circle', {cx:uxy.x, cy:uxy.y, r:16, fill:'#E84C30', opacity:0.18}));
+    ug.appendChild(el('circle', {cx:uxy.x, cy:uxy.y, r:7, fill:'#E84C30', stroke:'#0A1B26','stroke-width':2}));
+    svg.appendChild(ug);
+    var ulbl = el('text', {x:uxy.x, y:uxy.y-22, 'text-anchor':'middle', 'font-size':10.5, fill:'#ffb3a3', 'font-family':'inherit'});
+    ulbl.textContent = 'You are here';
+    svg.appendChild(ulbl);
+  }
+
+  /* =========================================================
+     7. SIDE PANEL WIRING
+     ========================================================= */
+  var listEl = document.getElementById('safe-list');
+  var stepsEl = document.getElementById('steps');
+  var statDist = document.getElementById('stat-dist');
+  var statTime = document.getElementById('stat-time');
+  var statElev = document.getElementById('stat-elev');
+  var userCoordsEl = document.getElementById('user-coords');
+  var openMapsBtn = document.getElementById('cta-openmaps');
+
+  function fmtCoord(lat, lon){
+    return Math.abs(lat).toFixed(4) + '° ' + (lat>=0?'N':'S') + ', ' + Math.abs(lon).toFixed(4) + '° ' + (lon>=0?'E':'W');
+  }
+
+  function renderSafeList(){
+    listEl.innerHTML = '';
+    safePoints
+      .slice()
+      .map(function(s){
+        var userLL = nodeLatLon(userNode.c, userNode.r);
+        var dist = haversine(userLL, {lat:s.lat, lon:s.lon});
+        var reachable = bfsPath(userNode.c, userNode.r, s.c, s.r) !== null;
+        return {s:s, dist:dist, reachable:reachable};
+      })
+      .sort(function(a,b){ return a.dist - b.dist; })
+      .forEach(function(item){
+        var s = item.s;
+        var card = document.createElement('button');
+        card.className = 'safe-card' + (s.id===selectedSafeId ? ' selected':'') + (!item.reachable ? ' unreachable':'');
+        card.disabled = !item.reachable;
+        card.innerHTML =
+          '<div class="name"><span>' + s.name + '</span><span class="elev">' + s.elevation.toFixed(1) + ' m</span></div>' +
+          '<div class="meta">' + (item.reachable ? Math.round(item.dist) + ' m away' : 'route blocked by flood water') + '</div>';
+        card.addEventListener('click', function(){
+          selectedSafeId = s.id;
+          update();
+        });
+        listEl.appendChild(card);
+      });
+  }
+
+  function update(){
+    // auto-select nearest reachable if none/invalid selected
+    var current = safePoints.filter(function(s){return s.id===selectedSafeId;})[0];
+    var currentReachable = current && bfsPath(userNode.c,userNode.r,current.c,current.r);
+    if(!current || !currentReachable){
+      var candidates = safePoints
+        .map(function(s){
+          var userLL = nodeLatLon(userNode.c, userNode.r);
+          return { s:s, dist: haversine(userLL,{lat:s.lat,lon:s.lon}), path: bfsPath(userNode.c,userNode.r,s.c,s.r) };
+        })
+        .filter(function(x){ return x.path; })
+        .sort(function(a,b){ return a.dist-b.dist; });
+      selectedSafeId = candidates.length ? candidates[0].s.id : null;
+    }
+
+    render();
+    renderSafeList();
+
+    var userLL = nodeLatLon(userNode.c, userNode.r);
+    userCoordsEl.textContent = fmtCoord(userLL.lat, userLL.lon);
+
+    var sel = safePoints.filter(function(s){return s.id===selectedSafeId;})[0];
+    if(!sel){
+      statDist.textContent = '–'; statTime.textContent = '–'; statElev.textContent = '–';
+      stepsEl.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);">No safe route currently found — all paths are blocked by simulated flood water. Try "Reset scenario".</div>';
+      openMapsBtn.removeAttribute('href');
+      return;
+    }
+    var path = bfsPath(userNode.c, userNode.r, sel.c, sel.r);
+    var meters = (path.length-1) * SPACING;
+    var km = meters/1000;
+    var speedKmh = travelMode === 'walk' ? 4.5 : 22;
+    var minutes = Math.max(1, Math.round((km/speedKmh)*60));
+    var startElev = simElevation(userNode.c, userNode.r);
+    var gain = Math.max(0, sel.elevation - startElev);
+
+    statDist.textContent = km < 1 ? Math.round(meters) + 'm' : km.toFixed(2) + 'km';
+    statTime.textContent = minutes + ' min';
+    statElev.textContent = '+' + gain.toFixed(1) + 'm';
+
+    var steps = buildSteps(path);
+    stepsEl.innerHTML = '';
+    steps.forEach(function(st, idx){
+      var isLast = idx === steps.length-1;
+      var row = document.createElement('div');
+      row.className = 'step' + (isLast ? ' arrive':'');
+      row.innerHTML =
+        '<div class="ico">' + (isLast ? '▲' : '→') + '</div>' +
+        '<div class="body"><div class="t">' + st.title + '</div><div class="d">' + st.detail + '</div></div>';
+      stepsEl.appendChild(row);
+    });
+    var arrive = document.createElement('div');
+    arrive.className = 'step arrive';
+    arrive.innerHTML = '<div class="ico">🏁</div><div class="body"><div class="t">Arrive: ' + sel.name + '</div><div class="d">Elevation ≈ ' + sel.elevation.toFixed(1) + ' m (simulated)</div></div>';
+    stepsEl.appendChild(arrive);
+
+    openMapsBtn.setAttribute('href', 'geo:' + sel.lat.toFixed(6) + ',' + sel.lon.toFixed(6) + '?q=' + sel.lat.toFixed(6) + ',' + sel.lon.toFixed(6) + '(' + encodeURIComponent(sel.name) + ')');
+
+    // notify any host application embedding this module
+    dispatchRouteEvent(sel, path, meters, minutes);
+  }
+
+  /* =========================================================
+     8. CONTROLS
+     ========================================================= */
+  document.getElementById('btn-rise').addEventListener('click', function(){
+    floodRadiusSteps = Math.min(MAX_FLOOD, floodRadiusSteps+1);
+    safePoints = buildSafePoints();
+    update();
+  });
+  document.getElementById('btn-reset').addEventListener('click', function(){
+    floodRadiusSteps = 1;
+    userNode = { c: originCol, r: originRow };
+    safePoints = buildSafePoints();
+    selectedSafeId = null;
+    update();
+  });
+  document.getElementById('btn-locate').addEventListener('click', function(){
+    var btn = this;
+    if(!navigator.geolocation){
+      btn.textContent = '📍 Geolocation unsupported';
+      setTimeout(function(){ btn.textContent = '📍 Use my location'; }, 2200);
+      return;
+    }
+    btn.textContent = '📍 Locating…';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var d = haversine({lat:pos.coords.latitude, lon:pos.coords.longitude}, CENTER);
+      if(d < 3000){
+        // within demo area: snap to nearest grid node for the simulation
+        var dx = (pos.coords.longitude - CENTER.lon) * M_PER_DEG_LON;
+        var dy = -(pos.coords.latitude - CENTER.lat) * M_PER_DEG_LAT;
+        var c = Math.min(COLS-1, Math.max(0, Math.round(originCol + dx/SPACING)));
+        var r = Math.min(ROWS-1, Math.max(0, Math.round(originRow + dy/SPACING)));
+        userNode = { c:c, r:r };
+      } else {
+        // outside demo coverage area — keep demo location, inform user
+        userNode = { c: originCol, r: originRow };
+      }
+      btn.textContent = '📍 Use my location';
+      update();
+    }, function(){
+      btn.textContent = '📍 Location unavailable';
+      setTimeout(function(){ btn.textContent = '📍 Use my location'; }, 2200);
+    }, { timeout: 6000 });
+  });
+
+  document.querySelectorAll('.mode-toggle button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('.mode-toggle button').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active');
+      travelMode = b.getAttribute('data-mode');
+      update();
+    });
+  });
+
+  document.getElementById('cta-copy').addEventListener('click', function(){
+    var sel = safePoints.filter(function(s){return s.id===selectedSafeId;})[0];
+    if(!sel) return;
+    var text = sel.lat.toFixed(6) + ',' + sel.lon.toFixed(6);
+    if(navigator.clipboard){ navigator.clipboard.writeText(text); }
+    var btn = this;
+    var old = btn.textContent;
+    btn.textContent = 'Copied ✓';
+    setTimeout(function(){ btn.textContent = old; }, 1500);
+  });
+
+  /* =========================================================
+     9. PUBLIC INTEGRATION API
+     ========================================================= */
+  var routeListeners = [];
+  function dispatchRouteEvent(sel, path, meters, minutes){
+    var detail = {
+      shelter: { id: sel.id, name: sel.name, lat: sel.lat, lon: sel.lon, elevation_m: sel.elevation },
+      distance_m: Math.round(meters),
+      eta_min: minutes,
+      mode: travelMode,
+      path: path.map(function(n){ var ll = nodeLatLon(n.c,n.r); return {lat:ll.lat, lon:ll.lon}; })
+    };
+    routeListeners.forEach(function(cb){ try{ cb(detail); }catch(e){} });
+    window.dispatchEvent(new CustomEvent('floodevac:routeupdated', { detail: detail }));
+  }
+
+  window.FloodEvac = {
+    locate: function(lat, lon){
+      var dx = (lon - CENTER.lon) * M_PER_DEG_LON;
+      var dy = -(lat - CENTER.lat) * M_PER_DEG_LAT;
+      var c = Math.min(COLS-1, Math.max(0, Math.round(originCol + dx/SPACING)));
+      var r = Math.min(ROWS-1, Math.max(0, Math.round(originRow + dy/SPACING)));
+      userNode = { c:c, r:r };
+      update();
+    },
+    selectShelter: function(id){ selectedSafeId = id; update(); },
+    getActiveRoute: function(){
+      var sel = safePoints.filter(function(s){return s.id===selectedSafeId;})[0];
+      if(!sel) return null;
+      var path = bfsPath(userNode.c, userNode.r, sel.c, sel.r);
+      return { shelter: sel, path: path };
+    },
+    onRouteUpdate: function(cb){ routeListeners.push(cb); },
+    setFloodStep: function(n){ floodRadiusSteps = Math.max(0, Math.min(MAX_FLOOD, n)); safePoints = buildSafePoints(); update(); }
+  };
+
+  /* =========================================================
+     10. INIT
+     ========================================================= */
+  update();
+
+})();
+</script>
+</body>
+</html>
