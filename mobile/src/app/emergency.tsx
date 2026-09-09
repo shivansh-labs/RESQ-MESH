@@ -1,138 +1,25 @@
-import { router } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React from "react";
+import { View, Text, Pressable, StyleSheet, ScrollView } from "react-native";
+import { useRouter } from "expo-router";
+import { COLORS, RADIUS, SPACING } from "../lib/theme";
 
 export default function Emergency() {
-  return (
-    <View style={styles.container}>
-      <View>
-        <Text style={styles.warning}>🚨 EMERGENCY ACCESS</Text>
-
-        <Text style={styles.title}>You don't need an account.</Text>
-
-        <Text style={styles.subtitle}>
-          Essential disaster information and emergency features are available
-          immediately.
-        </Text>
-      </View>
-
-      <View style={styles.actions}>
-        <TouchableOpacity
-          style={styles.danger}
-          onPress={() => router.replace("/home")}
-        >
-          <Text style={styles.dangerText}>View Active Alerts</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.card}
-          onPress={() => router.push("/safety-guide" as any)}
-        >
-          <Text style={styles.cardTitle}>🛡 Safety Guide</Text>
-          <Text style={styles.cardText}>
-            Immediate protective actions for disasters.
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.card}
-          onPress={() => router.push("/safe-places" as any)}
-        >
-          <Text style={styles.cardTitle}>📍 Find Safe Places</Text>
-          <Text style={styles.cardText}>
-            Locate nearby shelters and emergency centres.
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.sos}
-          onPress={() => router.push("/sos" as any)}
-        >
-          <Text style={styles.sosText}>🆘 I NEED HELP</Text>
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity onPress={() => router.replace("/auth")}>
-        <Text style={styles.back}>Back to account options</Text>
-      </TouchableOpacity>
-    </View>
-  );
+  const router=useRouter();
+  return <View style={styles.container}>
+    <View style={styles.header}><Pressable onPress={()=>router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.headerTitle}>Emergency</Text></View>
+    <ScrollView contentContainerStyle={styles.content}>
+      <View style={styles.hero}><Text style={styles.heroIcon}>🚨</Text><Text style={styles.heroTitle}>What is your situation?</Text><Text style={styles.heroText}>Choose the option that best describes your situation.</Text></View>
+      <Pressable style={[styles.choice,styles.safe]} onPress={()=>router.push("/sos?status=safe" as any)}><Text style={styles.choiceIcon}>✅</Text><View><Text style={styles.choiceTitle}>I am safe</Text><Text style={styles.choiceText}>Mark your status as safe.</Text></View></Pressable>
+      <Pressable style={[styles.choice,styles.help]} onPress={()=>router.push("/sos?status=help" as any)}><Text style={styles.choiceIcon}>🆘</Text><View><Text style={styles.choiceTitle}>I need help</Text><Text style={styles.choiceText}>Open assistance options.</Text></View></Pressable>
+      <Pressable style={[styles.choice,styles.emergency]} onPress={()=>router.push("/sos?status=emergency" as any)}><Text style={styles.choiceIcon}>🚨</Text><View><Text style={styles.choiceTitle}>Emergency</Text><Text style={styles.choiceText}>Open the emergency response screen.</Text></View></Pressable>
+      <Text style={styles.note}>This prototype does not send a real SOS yet.</Text>
+    </ScrollView>
+  </View>;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#111111",
-    padding: 24,
-    justifyContent: "space-between",
-  },
-  warning: {
-    color: "#FF5A5A",
-    fontSize: 14,
-    fontWeight: "900",
-    letterSpacing: 1,
-    marginTop: 20,
-  },
-  title: {
-    color: "#FFFFFF",
-    fontSize: 30,
-    fontWeight: "900",
-    marginTop: 25,
-    lineHeight: 38,
-  },
-  subtitle: {
-    color: "#D0D0D0",
-    fontSize: 15,
-    lineHeight: 23,
-    marginTop: 12,
-  },
-  actions: {
-    gap: 12,
-  },
-  danger: {
-    height: 58,
-    backgroundColor: "#C63B3B",
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dangerText: {
-    color: "#FFFFFF",
-    fontSize: 17,
-    fontWeight: "900",
-  },
-  card: {
-    backgroundColor: "#202020",
-    borderWidth: 1,
-    borderColor: "#444444",
-    borderRadius: 14,
-    padding: 17,
-  },
-  cardTitle: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "800",
-  },
-  cardText: {
-    color: "#BDBDBD",
-    fontSize: 13,
-    marginTop: 5,
-    lineHeight: 19,
-  },
-  sos: {
-    height: 60,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sosText: {
-    color: "#B00000",
-    fontSize: 18,
-    fontWeight: "900",
-  },
-  back: {
-    color: "#AAAAAA",
-    textAlign: "center",
-    marginBottom: 20,
-  },
+const styles=StyleSheet.create({
+  container:{flex:1,backgroundColor:COLORS.paper},header:{backgroundColor:COLORS.navy,paddingTop:55,paddingHorizontal:16,paddingBottom:22,flexDirection:"row",alignItems:"center"},
+  back:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.navy2,alignItems:"center",justifyContent:"center",marginRight:12},backText:{color:COLORS.white,fontSize:34},headerTitle:{color:COLORS.white,fontSize:23,fontWeight:"900"},
+  content:{padding:16,paddingBottom:40},hero:{backgroundColor:COLORS.card,borderRadius:RADIUS.xl,padding:25,alignItems:"center",marginBottom:18},heroIcon:{fontSize:48},heroTitle:{fontSize:22,fontWeight:"900",color:COLORS.ink,marginTop:10},heroText:{color:COLORS.muted,textAlign:"center",marginTop:5},
+  choice:{borderRadius:RADIUS.lg,padding:18,flexDirection:"row",alignItems:"center",marginBottom:12,borderWidth:1},safe:{backgroundColor:"#EAF7F0",borderColor:"#C7E8D5"},help:{backgroundColor:"#FFF5E5",borderColor:"#F0D59E"},emergency:{backgroundColor:"#FFF0F0",borderColor:"#E8B5B5"},
+  choiceIcon:{fontSize:28,marginRight:15},choiceTitle:{fontSize:17,fontWeight:"900",color:COLORS.ink},choiceText:{fontSize:12,color:COLORS.muted,marginTop:3},note:{textAlign:"center",color:COLORS.muted,fontSize:11,marginTop:12}
 });

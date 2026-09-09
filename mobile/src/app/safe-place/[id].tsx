@@ -1,0 +1,24 @@
+import React from "react";
+import { View, Text, StyleSheet, ScrollView, Pressable, Alert } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { safePlaces } from "../../lib/data";
+import { COLORS, RADIUS, SPACING } from "../../lib/theme";
+
+export default function SafePlaceDetail() {
+ const router=useRouter(); const {id}=useLocalSearchParams(); const place=safePlaces.find(p=>p.id===id);
+ if(!place) return <View style={styles.center}><Text style={styles.notFound}>Safe place not found.</Text><Pressable style={styles.primary} onPress={()=>router.replace("/safe-places" as any)}><Text style={styles.primaryText}>Back to Safe Places</Text></Pressable></View>;
+ return <View style={styles.container}>
+  <View style={styles.header}><Pressable onPress={()=>router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.headerTitle}>Safe Place</Text></View>
+  <ScrollView contentContainerStyle={styles.content}>
+   <View style={styles.hero}><View style={styles.heroIcon}><Text style={styles.icon}>{place.icon}</Text></View><Text style={styles.name}>{place.name}</Text><Text style={styles.type}>{place.type}</Text><View style={styles.available}><Text style={styles.availableText}>✓ Currently Available</Text></View></View>
+   <View style={styles.card}><Text style={styles.cardTitle}>Location</Text><Text style={styles.info}>📍 {place.address}</Text><Text style={styles.info}>🚶 Approx. {place.distance} away</Text></View>
+   <View style={styles.card}><Text style={styles.cardTitle}>Capacity / Service</Text><Text style={styles.info}>👥 {place.capacity}</Text></View>
+   <View style={styles.card}><Text style={styles.cardTitle}>What to do</Text><Text style={styles.tip}>• Stay calm and follow official instructions.</Text><Text style={styles.tip}>• Take essential belongings only if it is safe.</Text><Text style={styles.tip}>• Inform family or trusted contacts about your location.</Text><Text style={styles.tip}>• Follow directions from facility staff.</Text></View>
+   <Pressable style={styles.navigate} onPress={()=>router.push(`/navigation?name=${encodeURIComponent(place.name)}&address=${encodeURIComponent(place.address)}` as any)}><Text style={styles.navIcon}>🧭</Text><View style={{flex:1}}><Text style={styles.navTitle}>Navigate to Safe Place</Text><Text style={styles.navSub}>Open demo navigation</Text></View><Text style={styles.arrow}>›</Text></Pressable>
+   <Pressable style={styles.sos} onPress={()=>Alert.alert("SOS","This is a frontend demo. No real SOS has been sent.",[{text:"Continue",onPress:()=>router.push("/sos" as any)},{text:"Cancel",style:"cancel"}])}><Text style={styles.sosText}>🚨 Emergency SOS</Text></Pressable>
+  </ScrollView>
+ </View>;
+}
+const styles=StyleSheet.create({
+ container:{flex:1,backgroundColor:COLORS.paper},header:{backgroundColor:COLORS.navy,paddingTop:55,paddingHorizontal:16,paddingBottom:22,flexDirection:"row",alignItems:"center"},back:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.navy2,alignItems:"center",justifyContent:"center",marginRight:12},backText:{color:COLORS.white,fontSize:34},headerTitle:{color:COLORS.white,fontSize:22,fontWeight:"800"},content:{padding:16,paddingBottom:45},hero:{backgroundColor:COLORS.card,borderRadius:RADIUS.xl,padding:30,alignItems:"center",borderWidth:1,borderColor:COLORS.line,marginBottom:14},heroIcon:{width:82,height:82,borderRadius:28,backgroundColor:"#EEF2FF",alignItems:"center",justifyContent:"center",marginBottom:12},icon:{fontSize:42},name:{color:COLORS.ink,fontSize:23,fontWeight:"900",textAlign:"center"},type:{color:COLORS.focus,fontWeight:"700",marginTop:5},available:{backgroundColor:"#E6F6ED",paddingHorizontal:12,paddingVertical:7,borderRadius:12,marginTop:13},availableText:{color:COLORS.safe,fontWeight:"800",fontSize:12},card:{backgroundColor:COLORS.card,borderRadius:RADIUS.lg,padding:16,marginBottom:14,borderWidth:1,borderColor:COLORS.line},cardTitle:{color:COLORS.ink,fontSize:16,fontWeight:"800",marginBottom:9},info:{color:COLORS.muted,fontSize:13,marginBottom:6},tip:{color:COLORS.muted,fontSize:13,lineHeight:20,marginBottom:6},navigate:{backgroundColor:COLORS.navy,borderRadius:RADIUS.lg,padding:16,flexDirection:"row",alignItems:"center",marginBottom:12},navIcon:{fontSize:25,marginRight:12},navTitle:{color:COLORS.white,fontSize:15,fontWeight:"800"},navSub:{color:"#DCE3FF",fontSize:11,marginTop:3},arrow:{color:COLORS.white,fontSize:28},sos:{backgroundColor:COLORS.danger,borderRadius:RADIUS.lg,padding:17,alignItems:"center"},sosText:{color:COLORS.white,fontSize:16,fontWeight:"900"},center:{flex:1,alignItems:"center",justifyContent:"center",padding:20},notFound:{fontSize:18,fontWeight:"700",marginBottom:20,color:COLORS.ink},primary:{backgroundColor:COLORS.navy,paddingHorizontal:20,paddingVertical:14,borderRadius:RADIUS.md},primaryText:{color:COLORS.white,fontWeight:"800"}
+});

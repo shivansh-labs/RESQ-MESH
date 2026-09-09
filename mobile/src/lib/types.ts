@@ -1,9 +1,4 @@
-export type HazardType =
-  | "Flood"
-  | "Cyclone"
-  | "Extreme Heat"
-  | "Earthquake";
-
+export type HazardType = "Flood" | "Cyclone" | "Extreme Heat" | "Earthquake";
 export type AlertLevel = "Critical" | "Warning" | "Watch" | "Advisory";
 
 export interface Alert {

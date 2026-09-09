@@ -1,41 +1,20 @@
-import { router } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React from "react";
+import { View, Text, StyleSheet, Pressable, ScrollView } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { COLORS, RADIUS, SPACING } from "../lib/theme";
 
 export default function Navigation() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>🧭 Navigation</Text>
-      <Text style={styles.text}>Offline emergency navigation will appear here.</Text>
-
-      <TouchableOpacity onPress={() => router.replace("/emergency" as any)}>
-        <Text style={styles.back}>← Back</Text>
-      </TouchableOpacity>
-    </View>
-  );
+ const router=useRouter(); const {name,address}=useLocalSearchParams();
+ return <View style={styles.container}>
+  <View style={styles.header}><Pressable onPress={()=>router.back()} style={styles.back}><Text style={styles.backText}>‹</Text></Pressable><Text style={styles.headerTitle}>Navigation</Text></View>
+  <ScrollView contentContainerStyle={styles.content}>
+   <View style={styles.map}><Text style={styles.mapText}>MAP PREVIEW</Text><Text style={styles.road}>━━━━━━━━━━━━</Text><Text style={styles.road2}>╲　╱　╲　╱</Text><View style={styles.you}><Text>●</Text></View><View style={styles.dest}><Text>📍</Text></View><Text style={styles.youLabel}>YOU</Text><Text style={styles.destLabel}>SAFE PLACE</Text></View>
+   <View style={styles.route}><Text style={styles.routeTitle}>Route to {name||"Selected Safe Place"}</Text><Text style={styles.address}>📍 {address||"Emergency facility"}</Text><View style={styles.infoRow}><View><Text style={styles.value}>1.2 km</Text><Text style={styles.label}>Distance</Text></View><View><Text style={styles.value}>~15 min</Text><Text style={styles.label}>Estimated</Text></View><View><Text style={styles.value}>Walking</Text><Text style={styles.label}>Mode</Text></View></View></View>
+   <View style={styles.warning}><Text style={styles.warningTitle}>⚠️ Demo Navigation</Text><Text style={styles.warningText}>Real GPS, maps and route calculation will be connected later.</Text></View>
+   <Pressable style={styles.sos} onPress={()=>router.push("/sos" as any)}><Text style={styles.sosText}>🚨 Need Emergency Help</Text></Pressable>
+  </ScrollView>
+ </View>;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 24,
-    backgroundColor: "#F6F8FC",
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: "800",
-    color: "#16204D",
-    textAlign: "center",
-  },
-  text: {
-    textAlign: "center",
-    marginVertical: 20,
-    fontSize: 17,
-  },
-  back: {
-    textAlign: "center",
-    color: "#16204D",
-    fontWeight: "700",
-    fontSize: 17,
-  },
+const styles=StyleSheet.create({
+ container:{flex:1,backgroundColor:COLORS.paper},header:{backgroundColor:COLORS.navy,paddingTop:55,paddingHorizontal:16,paddingBottom:22,flexDirection:"row",alignItems:"center"},back:{width:42,height:42,borderRadius:21,backgroundColor:COLORS.navy2,alignItems:"center",justifyContent:"center",marginRight:12},backText:{color:COLORS.white,fontSize:34},headerTitle:{color:COLORS.white,fontSize:22,fontWeight:"800"},content:{padding:16,paddingBottom:45},map:{height:300,borderRadius:RADIUS.xl,backgroundColor:"#E5EAF4",alignItems:"center",justifyContent:"center",marginBottom:14,overflow:"hidden"},mapText:{position:"absolute",top:20,color:"#9AA5BA",fontSize:10,fontWeight:"900",letterSpacing:2},road:{fontSize:28,color:"#B8C1D3",transform:[{rotate:"20deg"}]},road2:{fontSize:35,color:"#C1C9D8",marginTop:20},you:{position:"absolute",left:"27%",top:"58%",width:38,height:38,borderRadius:19,backgroundColor:COLORS.focus,alignItems:"center",justifyContent:"center",borderWidth:5,borderColor:"#DCE7FF"},dest:{position:"absolute",right:"23%",top:"28%",width:44,height:44,borderRadius:22,backgroundColor:COLORS.danger,alignItems:"center",justifyContent:"center",borderWidth:5,borderColor:"#FFE1E1"},youLabel:{position:"absolute",left:"24%",top:"72%",color:COLORS.focus,fontSize:10,fontWeight:"900"},destLabel:{position:"absolute",right:"14%",top:"45%",color:COLORS.danger,fontSize:10,fontWeight:"900"},route:{backgroundColor:COLORS.card,borderRadius:RADIUS.lg,padding:16,borderWidth:1,borderColor:COLORS.line,marginBottom:14},routeTitle:{color:COLORS.ink,fontSize:18,fontWeight:"900"},address:{color:COLORS.muted,fontSize:13,marginTop:6},infoRow:{flexDirection:"row",justifyContent:"space-between",marginTop:18},value:{color:COLORS.ink,fontSize:15,fontWeight:"900"},label:{color:COLORS.muted,fontSize:10,marginTop:3},warning:{backgroundColor:"#FFF7E8",borderRadius:RADIUS.md,padding:16,marginBottom:14},warningTitle:{color:COLORS.ink,fontWeight:"900"},warningText:{color:COLORS.muted,fontSize:12,lineHeight:18,marginTop:5},sos:{backgroundColor:COLORS.danger,borderRadius:RADIUS.lg,padding:17,alignItems:"center"},sosText:{color:COLORS.white,fontSize:15,fontWeight:"900"}
 });
